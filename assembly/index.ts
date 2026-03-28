@@ -9,6 +9,7 @@ export {
   transformAll,
   DEF_MATRIX,
 } from "./models/matrix-2d";
+export { generateNormalMap } from "./normal-map";
 
 export function transformPoint(x: f32, y: f32, matrix: usize): StaticArray<f32> {
   const m00 = load<f32>(0);
