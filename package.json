@@ -1,0 +1,26 @@
+{
+  "name": "aseembly-script",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "vite -c ./vite.config.ts",
+    "asbuild:debug": "asc assembly/index.ts --target debug",
+    "asbuild:release": "asc assembly/index.ts --target release",
+    "asbuild": "npm run asbuild:debug && npm run asbuild:release"
+  },
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@webgpu/types": "^0.1.69",
+    "assemblyscript": "^0.28.10",
+    "vite": "^7.3.1"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": "./build/release.js",
+      "types": "./build/release.d.ts"
+    }
+  }
+}
