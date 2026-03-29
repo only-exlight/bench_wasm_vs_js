@@ -5,6 +5,7 @@ import { testWasmBatch } from "./benchmarks/wasm/batch";
 import { wasmNormalMap } from "./benchmarks/wasm/normal-map";
 import { testWasmWrapper } from "./benchmarks/wasm/wrap-calls";
 import { testWasmWrapper2, testWasmWrapper3, testWasmWrapper4 } from "./benchmarks/wasm/wrap-js";
+import { testWebGpu } from "./benchmarks/web-gpu/web-gpu";
 
 const TEST_DATA_LENGTH = 1000000;
 
@@ -22,5 +23,8 @@ testWasmWrapper3(TEST_DATA_LENGTH);
 
 testWasmWrapper4(TEST_DATA_LENGTH);
 
+await testWebGpu(TEST_DATA_LENGTH);
+
 wasmNormalMap();
+
 jsNormalMap();
