@@ -1,20 +1,40 @@
 import * as wasm from "../../../build/release";
+import type { IPoint, TTestResult } from "../../interfaces";
+import { Point } from "./models/point";
 import { createTestData } from "./utils";
 
-export const testWasmWrapper2 = (count: number) => {
+/**
+ * The test is based on classes storing their data inside a web assembly.
+ * Such classes are a thin wrapper over web assembler classes.
+ */
+export const testJsWrapOverWasmClasses = (count: number): TTestResult => {
   const data = createTestData(count);
-  const start = performance.now();
+
+  const results: IPoint[] = [];
+  const mathStart = performance.now();
   for (let i = 0; i < data.length; i++) {
     const element = data[i];
-    element.matrix.transformPoint(element.point);
+    results.push(element.matrix.transformPoint(element.point));
   }
-  const end = performance.now();
-  console.warn(`Transform of objects use wasm wrapper 2 finished. Time: ${end - start}ms`);
+  const mathEnd = performance.now();
+
+  const math = mathEnd - mathStart;
+  const unpack = 0;
+  const pack = 0;
+  const summary = pack + math + unpack;
+
+  return { math, unpack, pack, summary };
 };
 
-export const testWasmWrapper3 = (count: number) => {
+/**
+ * The test is based on classes storing their data inside a web assembly.
+ * Such classes are a thin wrapper over web assembler classes.
+ * Into WASM pass addresses array for handling.
+ */
+export const testPassToWasmObjectAddressesForHandling = (count: number): TTestResult => {
   const data = createTestData(count);
-  const start = performance.now();
+
+  const packStart = performance.now();
   const matrixPtrs: number[] = [];
   const pointPtrs: number[] = [];
   for (let i = 0; i < data.length; i++) {
@@ -22,16 +42,49 @@ export const testWasmWrapper3 = (count: number) => {
     matrixPtrs.push(element.matrix.__address as number);
     pointPtrs.push(element.point.__address as number);
   }
+  const packEnd = performance.now();
+  const mathStart = performance.now();
   const results = wasm.transformPointsByMatrixes(matrixPtrs, pointPtrs);
-  const end = performance.now();
-  console.warn(`Transform of objects use wasm wrapper 3 finished. Time: ${end - start}ms`);
+  const mathEnd = performance.now();
+
+  const unpackStart = performance.now();
+  const resultPoints: Point[] = [];
+  for (let i = 0; i < results.length; i++) {
+    const element = results[i];
+    resultPoints.push(Point.__fromAddress(element));
+  }
+  const unpackEnd = performance.now();
+
+  const math = mathEnd - mathStart;
+  const unpack = unpackEnd - unpackStart;
+  const pack = packEnd - packStart;
+  const summary = pack + math + unpack;
+
+  return { math, unpack, pack, summary };
 };
 
-export const testWasmWrapper4 = (count: number) => {
+/**
+ * This test simply tells the web assembler to process everything there is. There is no data transfer at all.
+ */
+export const testCallWasmForHandleAll = (count: number): TTestResult => {
   const data = createTestData(count);
-  const start = performance.now();
 
+  const mathStart = performance.now();
   const results = wasm.transformAll();
-  const end = performance.now();
-  console.warn(`Transform of objects use wasm wrapper 4 finished. Time: ${end - start}ms`);
+  const mathEnd = performance.now();
+
+  const unpackStart = performance.now();
+  const resultPoints: Point[] = [];
+  for (let i = 0; i < results.length; i++) {
+    const element = results[i];
+    resultPoints.push(Point.__fromAddress(element));
+  }
+  const unpackEnd = performance.now();
+
+  const math = mathEnd - mathStart;
+  const unpack = unpackEnd - unpackStart;
+  const pack = 0;
+  const summary = pack + math + unpack;
+
+  return { math, unpack, pack, summary };
 };

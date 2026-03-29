@@ -12,23 +12,10 @@ export const loadImage = async (url: string) => {
   return img;
 };
 
-export const generateNormalMapJS = (image: HTMLImageElement, nmParams: INormalMapParams) => {
+export const generateNormalMapJS = (data: Uint8ClampedArray, width: number, height: number, nmParams: INormalMapParams) => {
   const { biasZ = 0.5, biasX = 0, biasY = 0, invertG = false, invertR = false } = nmParams;
-  const { width, height } = image;
+  const normalData = new Uint8ClampedArray(width * height * 4);
 
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
-  ctx.drawImage(image, 0, 0);
-
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const data = imageData.data; // Исходные пиксели (Uint8ClampedArray)
-
-  const normalMap = ctx.createImageData(width, height);
-  const normalData = normalMap.data; // Куда пишем результат
-
-  const start = performance.now();
-
-  // Выносим luma-функцию (в JS инлайнится движком автоматически)
   const getLuma = (px: number, py: number) => data[(py * width + px) * 4] / 255;
 
   for (let y = 0; y < height; y++) {
@@ -63,12 +50,9 @@ export const generateNormalMapJS = (image: HTMLImageElement, nmParams: INormalMa
       normalData[index] = (invertR ? 1 - finalX : finalX) * 255;
       normalData[index + 1] = (invertG ? 1 - finalY : finalY) * 255;
       normalData[index + 2] = finalZ * 255;
-      normalData[index + 3] = 255; // Альфа-канал
+      normalData[index + 3] = 255;
     }
   }
 
-  const end = performance.now();
-  console.warn(`JS Normal map created: ${(end - start).toFixed(2)}ms`);
-
-  return normalMap;
+  return normalData;
 };

@@ -1,4 +1,5 @@
 import * as wasm from "../../../build/release";
+import type { TTestResult } from "../../interfaces";
 
 export const loadImage = async (url: string) => {
   const img = document.createElement("img");
@@ -7,7 +8,7 @@ export const loadImage = async (url: string) => {
   return img;
 };
 
-export const wasmNormalMap = async () => {
+export const wasmNormalMap = async (): Promise<TTestResult> => {
   const image = await loadImage("./assets/wall.jpg");
   const canvas = new OffscreenCanvas(image.width, image.height);
   const context = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
@@ -32,9 +33,6 @@ export const wasmNormalMap = async () => {
   const resultPixels = new Uint8ClampedArray(wasm.memory.buffer, __resultAdr, data.length);
   const resultImageData = new ImageData(resultPixels, image.width, image.height);
 
-
-  console.warn(`WASM Normal map generated ${(end - start).toFixed(2)}ms`);
-
   context.putImageData(resultImageData, 0, 0);
   const blob = await canvas.convertToBlob({ type: "image/png" });
 
@@ -44,4 +42,5 @@ export const wasmNormalMap = async () => {
   img.src = url;
 
   document.body.appendChild(img);
+  return { math: end - start, pack: 0, summary: end - start, unpack: 0 };
 };

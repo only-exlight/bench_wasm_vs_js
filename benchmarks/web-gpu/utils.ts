@@ -53,7 +53,7 @@ export const getPipeline = (device: GPUDevice) => {
   });
 };
 
-export const createBuffer = (data: Float32Array, device: GPUDevice) => {
+export const createGpuBuffer = (data: Float32Array, device: GPUDevice) => {
   const buffer = device.createBuffer({
     size: data.length * 4, // 4 bytes per float32
     usage: GPUBufferUsage.STORAGE,

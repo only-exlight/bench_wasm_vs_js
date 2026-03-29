@@ -1,31 +1,31 @@
+import type { TTestResult } from "../interfaces";
+import { Point } from "../js/models/point";
 import { createTestData } from "../js/utils";
 import { getBuffers } from "../utils";
-import { createBuffer, getGPUDevice, getPipeline } from "./utils";
+import { createGpuBuffer, getGPUDevice, getPipeline } from "./utils";
 
-export const testWebGpu = async (count: number) => {
+export const testWebGpu = async (count: number): Promise<TTestResult> => {
   const data = createTestData(count);
   const device = await getGPUDevice();
+
+  const packStart = performance.now();
   const { matrix, points } = getBuffers(data);
+  const pointBuffer = createGpuBuffer(points, device);
+  const matrixBuffer = createGpuBuffer(matrix, device);
 
-  const start = performance.now();
-  // 1. Создаем рабочие буферы
-  const pointBuffer = createBuffer(points, device);
-  const matrixBuffer = createBuffer(matrix, device);
-
-  // 2. РЕЗУЛЬТИРУЮЩИЙ БУФЕР (GPU Side)
-  // Добавляем COPY_SRC, чтобы данные можно было скопировать отсюда
   const resultBuffer = device.createBuffer({
     size: points.byteLength,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
   });
 
-  // 3. STAGING БУФЕР (CPU Side)
-  // Этот буфер "мост" — он примет данные для JS
   const stagingBuffer = device.createBuffer({
     size: points.byteLength,
     usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
   });
 
+  const packEnd = performance.now();
+
+  const mathStart = performance.now();
   const computePipeline = getPipeline(device);
   const bindGroup = device.createBindGroup({
     layout: computePipeline.getBindGroupLayout(0),
@@ -49,17 +49,24 @@ export const testWebGpu = async (count: number) => {
   // КЛЮЧЕВОЙ МОМЕНТ: Копируем результат в staging буфер
   commandEncoder.copyBufferToBuffer(resultBuffer, 0, stagingBuffer, 0, points.byteLength);
 
-  // Отправляем команды в очередь
   device.queue.submit([commandEncoder.finish()]);
 
-  // 4. Читаем результат из stagingBuffer
+  // Читаем результат из stagingBuffer
   await stagingBuffer.mapAsync(GPUMapMode.READ);
   // Делаем копию данных (.slice), чтобы можно было сразу сделать unmap()
   const resultData = new Float32Array(stagingBuffer.getMappedRange().slice(0));
   stagingBuffer.unmap();
-  const end = performance.now();
+  const mathEnd = performance.now();
 
-  console.warn(`WebGPU transform finished: ${end - start} ms`)
+  const unpackStart = performance.now();
+  for (let i = 0; i < resultData.length; i++) {
+    new Point(points[i * 2], points[i * 2 + 1]);
+  }
+  const unpackEnd = performance.now();
 
-  console.log("Transformed Points:", resultData);
+  const pack = packEnd - packStart;
+  const math = mathEnd - mathStart;
+  const unpack = unpackEnd - unpackStart;
+
+  return { pack, math, unpack, summary: pack + math + unpack };
 };

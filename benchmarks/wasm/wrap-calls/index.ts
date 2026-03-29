@@ -1,14 +1,21 @@
+import type { IPoint, TTestResult } from "../../interfaces";
 import { createTestData } from "./utils";
 
-export const testWasmWrapper = (count: number) => {
+export const testWasmWrapper = (count: number): TTestResult => {
   const data = createTestData(count);
-  const start = performance.now();
+
+  const results: IPoint[] = [];
+  const mathStart = performance.now();
   for (let i = 0; i < data.length; i++) {
     const element = data[i];
-    element.matrix.transformPoint(element.point);
+    results.push(element.matrix.transformPoint(element.point));
   }
-  const end = performance.now();
-  console.warn(
-    `Transform of objects use wasm wrapper finished. Time: ${end - start}ms`
-  );
+  const mathEnd = performance.now();
+
+  const math = mathEnd - mathStart;
+  const unpack = 0;
+  const pack = 0;
+  const summary = pack + math + unpack;
+
+  return { math, unpack, pack, summary };
 };

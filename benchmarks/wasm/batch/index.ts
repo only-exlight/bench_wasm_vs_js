@@ -1,4 +1,5 @@
 import * as wasm from "../../../build/release.js";
+import type { TTestResult } from "../../interfaces/index.js";
 import { createTestData } from "../../js/utils.js";
 import { getBuffers } from "../../utils.js";
 
@@ -12,7 +13,7 @@ class Point {
   }
 }
 
-export const testWasmBatch = (count: number) => {
+export const testWasmBatch = (count: number): TTestResult => {
   const data = createTestData(count);
 
   const packStart = performance.now();
@@ -29,25 +30,26 @@ export const testWasmBatch = (count: number) => {
   const f32Matrixes = new Float32Array(wasm.memory.buffer, matrixPtr, COUNT * 9);
   f32Points.set(points);
   f32Matrixes.set(matrix);
-  // Заполняем данными (вне замера)
-  // for (let i = 0; i < f32Points.length; i++) f32Points[i] = points[i];
-  // for (let i = 0; i < f32Matrixes.length; i++) f32Matrixes[i] = matrix[i];
-
   const packEnd = performance.now();
-  console.warn(`Data pack: ${packEnd - packStart}ms`);
 
-  const start = performance.now();
-  // 3. ЗАМЕР (только чистая работа WASM)
+  const mathStart = performance.now();
   wasm.transformBatch(pointsPtr, matrixPtr, COUNT);
-  const end = performance.now();
+  const mathEnd = performance.now();
 
-  console.warn(`Batch wasm transform of objects finished. Time: ${end - start}ms`);
-
-  const unpackstart = performance.now();
+  const unpackStart = performance.now();
   for (let i = 0; i < data.length; i++) {
     new Point(points[i * 2], points[i * 2 + 1]);
   }
-  const unpackstartend = performance.now();
+  const unpackEnd = performance.now();
 
-  console.warn(`Unpack data: ${unpackstartend - unpackstart}ms`);
+  const math = mathEnd - mathStart;
+  const unpack = unpackEnd - unpackStart;
+  const pack = packEnd - packStart;
+
+  return {
+    math,
+    unpack,
+    pack,
+    summary: pack + math + unpack,
+  };
 };

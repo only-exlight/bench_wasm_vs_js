@@ -1,16 +1,16 @@
+import type { TTestResult } from "../../interfaces";
 import { getBuffers } from "../../utils";
 import { Point } from "../models/point";
 import { createTestData } from "../utils";
 
-export const testJsBatch = (count: number) => {
+export const testJsBatch = (count: number): TTestResult => {
   const data = createTestData(count);
 
   const packStart = performance.now();
   const { matrix, points } = getBuffers(data);
   const packEnd = performance.now();
-  console.warn(`Data pack: ${packEnd - packStart}ms`);
 
-  const start = performance.now();
+  const mathStart = performance.now();
   for (let i = 0, j = 0; i <= points.length; i += 2, j += 8) {
     const x = points[i];
     const y = points[i + 1];
@@ -35,14 +35,22 @@ export const testJsBatch = (count: number) => {
     points[i] = nx;
     points[i + 1] = ny;
   }
-  const end = performance.now();
+  const mathEnd = performance.now();
 
-  console.warn(`Batch js transform of objects finished. Time: ${end - start}ms`);
-
-  const unpackstart = performance.now();
+  const unpackStart = performance.now();
   for (let i = 0; i < data.length; i++) {
     new Point(points[i * 2], points[i * 2 + 1]);
   }
-  const unpackstartend = performance.now();
-  console.warn(`Unpack data: ${unpackstartend - unpackstart}ms`);
+  const unpackEnd = performance.now();
+
+  const pack = packEnd - packStart;
+  const math = mathEnd - mathStart;
+  const unpack = unpackEnd - unpackStart;
+
+  return {
+    pack: packEnd - packStart,
+    math: mathEnd - mathStart,
+    unpack: unpackEnd - unpackStart,
+    summary: pack + math + unpack,
+  };
 };

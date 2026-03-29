@@ -14,3 +14,10 @@ export interface IMatrix2D {
   transformPoint(point: IPoint): IPoint;
   getData(): number[];
 }
+
+export type TTestResult = {
+  pack: number;
+  unpack: number;
+  math: number;
+  summary: number;
+}
