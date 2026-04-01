@@ -36,7 +36,7 @@ export function transformPoint(x: f32, y: f32, matrix: usize): StaticArray<f32> 
 }
 
 export function transformBatch(pointsPtr: usize, matrixPtr: usize, count: i32): void {
-  for (let i = 0; i < count; i++) {
+  for (let i: i32 = 0; i < count; i++) {
     const pOff = pointsPtr + (i << 3);
     const mOff = matrixPtr + i * 36;
 

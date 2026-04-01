@@ -1,34 +1,32 @@
 @inline
-function getLuma(data: Uint8Array, x: i32, y: i32, width: i32): f32 {
-  // Защита от выхода за границы (clamping координат)
-  // x = max(0, min(width - 1, x));
-  // y = max(0, min(height - 1, y));
-
+function getLuma(data: usize, x: i32, y: i32, width: i32): f32 {
   const index = (y * width + x) * 4;
   // Берем Red канал и нормализуем в 0.0 - 1.0
-  return f32(unchecked(data[index])) / 255.0;
+  return f32(load<u8>(data + index)) / 255.0;
 }
 
 export function generateNormalMap(bitmap: usize, width: i32, height: i32, params: usize): usize {
-  const paramsArray = Float32Array.wrap(changetype<ArrayBuffer>(params), 0, 5);
-  const bitmapArray = Uint8Array.wrap(changetype<ArrayBuffer>(bitmap), 0, width * height * 4);
   const normalBitmap = new Uint8Array(width * height * 4);
+  const __normalBitmapAdr = changetype<usize>(normalBitmap);
 
-  const invertR = paramsArray[0] != 0.0;
-  const invertG = paramsArray[1] != 0.0;
-  const biasX = paramsArray[2];
-  const biasY = paramsArray[3];
-  const biasZ = paramsArray[4];
+  const invertR = load<f32>(params) != 0.0;
+  const invertG = load<f32>(params + 4) != 0.0;
+  const biasX = load<f32>(params + 8);
+  const biasY = load<f32>(params + 12);
+  const biasZ = load<f32>(params + 16);
 
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
+  for (let y: i32 = 0; y < height; y++) {
+    for (let x: i32 = 0; x < width; x++) {
       const index = (y * width + x) * 4;
 
       // Используем вынесенную функцию
-      const left = x > 0 ? getLuma(bitmapArray, x - 1, y, width) : getLuma(bitmapArray, x, y, width);
-      const right = x < width - 1 ? getLuma(bitmapArray, x + 1, y, width) : getLuma(bitmapArray, x, y, width);
-      const up = y > 0 ? getLuma(bitmapArray, x, y - 1, width) : getLuma(bitmapArray, x, y, width);
-      const down = y < height - 1 ? getLuma(bitmapArray, x, y + 1, width) : getLuma(bitmapArray, x, y, width);
+
+      const lumaCenter = getLuma(bitmap, x, y, width);
+
+      const left = x > 0 ? getLuma(bitmap, x - 1, y, width) : lumaCenter;
+      const right = x < width - 1 ? getLuma(bitmap, x + 1, y, width) : lumaCenter;
+      const up = y > 0 ? getLuma(bitmap, x, y - 1, width) : lumaCenter;
+      const down = y < height - 1 ? getLuma(bitmap, x, y + 1, width) : lumaCenter;
 
       const dx = right - left;
       const dy = up - down;
@@ -47,12 +45,12 @@ export function generateNormalMap(bitmap: usize, width: i32, height: i32, params
       let nY_f = (ny + 1.0) * 0.5;
       let nZ_f = (nz + 1.0) * 0.5;
 
-      unchecked((normalBitmap[index] = ((invertR ? 1.0 - nX_f : nX_f) * 255.0) as u8));
-      unchecked((normalBitmap[index + 1] = ((invertG ? 1.0 - nY_f : nY_f) * 255.0) as u8));
-      unchecked((normalBitmap[index + 2] = (nZ_f * 255.0) as u8));
-      unchecked((normalBitmap[index + 3] = 255));
+      store<u8>(__normalBitmapAdr + index, ((invertR ? 1.0 - nX_f : nX_f) * 255.0) as u8);
+      store<u8>(__normalBitmapAdr + index + 1, ((invertG ? 1.0 - nY_f : nY_f) * 255.0) as u8);
+      store<u8>(__normalBitmapAdr + index + 2, (nZ_f * 255.0) as u8);
+      store<u8>(__normalBitmapAdr + index + 3, 255 as u8);
     }
   }
 
-  return changetype<usize>(normalBitmap.buffer);
+  return __normalBitmapAdr;
 }

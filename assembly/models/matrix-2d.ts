@@ -13,17 +13,44 @@ class Matrix2D {
     const a = this._matrix;
     const b = matrix.getData();
 
-    this._matrix[0] = a[0] * b[0] + a[1] * b[3] + a[2] * b[6];
-    this._matrix[1] = a[0] * b[1] + a[1] * b[4] + a[2] * b[7];
-    this._matrix[2] = a[0] * b[2] + a[1] * b[5] + a[2] * b[8];
+    const __aAdr = changetype<usize>(this._matrix);
+    const __bAdr = changetype<usize>(this._matrix);
 
-    this._matrix[3] = a[3] * b[0] + a[4] * b[3] + a[5] * b[6];
-    this._matrix[4] = a[3] * b[1] + a[4] * b[4] + a[5] * b[7];
-    this._matrix[5] = a[3] * b[2] + a[4] * b[5] + a[5] * b[8];
+    const am0 = load<f32>(__aAdr);
+    const am1 = load<f32>(__aAdr + 4);
+    const am2 = load<f32>(__aAdr + 8);
 
-    this._matrix[6] = a[6] * b[0] + a[7] * b[3] + a[8] * b[6];
-    this._matrix[7] = a[6] * b[1] + a[7] * b[4] + a[8] * b[7];
-    this._matrix[8] = a[6] * b[2] + a[7] * b[5] + a[8] * b[8];
+    const am3 = load<f32>(__aAdr + 12);
+    const am4 = load<f32>(__aAdr + 16);
+    const am5 = load<f32>(__aAdr + 20);
+
+    const am6 = load<f32>(__aAdr + 24);
+    const am7 = load<f32>(__aAdr + 28);
+    const am8 = load<f32>(__aAdr + 32);
+
+    const bm0 = load<f32>(__bAdr);
+    const bm1 = load<f32>(__bAdr + 4);
+    const bm2 = load<f32>(__bAdr + 8);
+
+    const bm3 = load<f32>(__bAdr + 12);
+    const bm4 = load<f32>(__bAdr + 16);
+    const bm5 = load<f32>(__bAdr + 20);
+
+    const bm6 = load<f32>(__bAdr + 24);
+    const bm7 = load<f32>(__bAdr + 28);
+    const bm8 = load<f32>(__bAdr + 32);
+
+    store<f32>(__aAdr, am0 * bm0 + am1 * bm3 + am2 * bm6);
+    store<f32>(__aAdr + 4, am0 * bm1 + am1 * bm4 + am2 * bm7);
+    store<f32>(__aAdr + 8, am0 * bm2 + am1 * bm5 + am2 * bm8);
+
+    store<f32>(__aAdr, am3 * bm0 + am4 * bm3 + am5 * bm6);
+    store<f32>(__aAdr, am3 * bm1 + am4 * bm4 + am5 * bm7);
+    store<f32>(__aAdr, am3 * bm2 + am4 * bm5 + am5 * bm8);
+
+    store<f32>(__aAdr, am6 * bm0 + am7 * bm3 + am8 * bm6);
+    store<f32>(__aAdr, am6 * bm1 + am7 * bm4 + am8 * bm7);
+    store<f32>(__aAdr, am6 * bm2 + am7 * bm5 + am8 * bm8);
   }
 
   translate(x: f32, y: f32): void {
@@ -32,8 +59,8 @@ class Matrix2D {
   }
 
   rotate(angle: f32): void {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
+    const cos = NativeMath.cos(angle);
+    const sin = NativeMath.sin(angle);
     const rotationMatrix = new Matrix2D([cos, -sin, 0, sin, cos, 0, 0, 0, 1]);
     this.multiply(rotationMatrix);
   }
@@ -44,17 +71,18 @@ class Matrix2D {
   }
 
   transformPoint(point: Point): Point {
-    const m00 = this._matrix[0];
-    const m01 = this._matrix[1];
-    const m02 = this._matrix[2];
+    const __matrixAdr = changetype<usize>(this._matrix);
+    const m00 = load<f32>(__matrixAdr);
+    const m01 = load<f32>(__matrixAdr + 4);
+    const m02 = load<f32>(__matrixAdr + 8);
 
-    const m10 = this._matrix[3];
-    const m11 = this._matrix[4];
-    const m12 = this._matrix[5];
+    const m10 = load<f32>(__matrixAdr + 12);
+    const m11 = load<f32>(__matrixAdr + 16);
+    const m12 = load<f32>(__matrixAdr + 20);
 
-    const m20 = this._matrix[6];
-    const m21 = this._matrix[7];
-    const m22 = this._matrix[8];
+    const m20 = load<f32>(__matrixAdr + 24);
+    const m21 = load<f32>(__matrixAdr + 28);
+    const m22 = load<f32>(__matrixAdr + 32);
 
     const w = m20 * point.x + m21 * point.y + m22;
 
@@ -96,7 +124,7 @@ export function scale(matrixPtr: usize, sx: f32, sy: f32): void {
 
 export function transformPointsByMatrixes(matrixPtr: Array<usize>, pointPtr: Array<usize>): StaticArray<usize> {
   const results = new StaticArray<usize>(matrixPtr.length);
-  for (let i = 0; i < matrixPtr.length; i++) {
+  for (let i: i32 = 0; i < matrixPtr.length; i++) {
     const matrix = changetype<Matrix2D>(matrixPtr[i]);
     const point = changetype<Point>(pointPtr[i]);
     const resultPoint = matrix.transformPoint(point);
@@ -107,7 +135,7 @@ export function transformPointsByMatrixes(matrixPtr: Array<usize>, pointPtr: Arr
 
 export function transformAll(): StaticArray<usize> {
   const results = new StaticArray<usize>(matrixes.length);
-  for (let i = 0; i < matrixes.length; i++) {
+  for (let i: i32 = 0; i < matrixes.length; i++) {
     const matrix = matrixes[i];
     const resultPoint = matrix.transformPoint(points[i]);
     results[i] = changetype<usize>(resultPoint);
